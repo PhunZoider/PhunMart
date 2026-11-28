@@ -135,6 +135,11 @@ function tools.resolveOfferDisplayName(offer)
     if not offer then
         return "?"
     end
+    -- A mode naming one particular item rather than its type, such as a
+    -- Phlea Market listing of "Banana (Rotten)".
+    if type(offer.displayName) == "string" and offer.displayName ~= "" then
+        return offer.displayName
+    end
     local traitKey = Traits.getOfferTraitKey(offer)
     if traitKey then
         return Traits.getLabel(traitKey)

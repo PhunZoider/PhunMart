@@ -111,13 +111,20 @@ function UI:updateTooltip()
         -- Cache InventoryItem per key: instanceItem is a Java call, avoid per-frame.
         -- A recording keys on its title too, and goes on the instance, so the
         -- tooltip shows the tape being sold rather than a blank one.
+        --
+        -- A mode showing one particular item rather than a type (Phlea Market's
+        -- listings) sets tipKey and tipApply, so the tooltip shows that item's
+        -- age and condition instead of a new one's.
         local media = e.offer.media
-        local tipKey = media and Recordings.key(itemName, media) or itemName
+        local tipKey = e.offer.tipKey or (media and Recordings.key(itemName, media)) or itemName
         if self._tipItemKey ~= tipKey then
             self._tipItemKey = tipKey
             self._tipItem = instanceItem(itemName)
             if self._tipItem and media then
                 Recordings.apply(self._tipItem, media)
+            end
+            if self._tipItem and type(e.offer.tipApply) == "function" then
+                pcall(e.offer.tipApply, self._tipItem)
             end
         end
         if self._tipItem then
