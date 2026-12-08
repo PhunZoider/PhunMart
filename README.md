@@ -213,6 +213,16 @@ Everything is data-driven and overridable without touching the mod. Drop JSON ov
 into your server's `Zomboid/Lua/` folder to patch prices, pools, shops, conditions, and token
 rewards on top of the built-in defaults.
 
+From build 42.23 the folder is `Zomboid/mod_storage/phunmart2/` instead. The first time PhunMart
+starts on 42.23 it copies its files from `Zomboid/Lua/` there, says so in the log, and uses those
+copies from then on. The old files are left in place but are no longer read, so put new or
+hand-edited files in `mod_storage/phunmart2/`. The copies made are listed in
+`mod_storage/phunmart2/storage_migrated.txt`.
+
+Going back to a build before 42.23: copy the files from `mod_storage/phunmart2/` back into
+`Zomboid/Lua/` first. Older builds only read `Zomboid/Lua/`, so without that they load the files
+as they were before the move.
+
 > **Upgrading from before B42.20.4?** The override files used to be Lua tables in `.txt`
 > files. That build removed `loadstring`, so the game can no longer read them, and the files
 > are now `.json`. Your old files are left untouched and the server log names any it cannot

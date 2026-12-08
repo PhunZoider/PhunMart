@@ -13,6 +13,7 @@
 -- those on the new runtime: see the converter link below.
 
 local json = require "PhunMart/json"
+local storage = require "PhunMart/storage"
 
 local file_utils = {}
 
@@ -34,7 +35,7 @@ end
 
 --- Whole file as one string, or nil if it is not there.
 local function readAll(filename, createIfNotExists)
-    local reader = getFileReader(filename, createIfNotExists == true)
+    local reader = storage.storageReader(filename, createIfNotExists)
     if not reader then
         return nil
     end
@@ -70,7 +71,7 @@ local function warnIfLegacyPresent(filename)
         return
     end
     print("[PhunMart] '" .. legacy .. "' is in the old Lua format, which this build cannot read.")
-    print("[PhunMart] Convert it to '" .. filename .. "' here: " .. CONVERTER_URL)
+    print("[PhunMart] Convert it to " .. storage.storagePath(filename) .. " here: " .. CONVERTER_URL)
     print("[PhunMart] Until then the settings in that file are not being applied.")
 end
 
@@ -90,6 +91,21 @@ function file_utils.needsConversion(filename)
     return old ~= nil and old ~= ""
 end
 
+--- 42.23: copy each named file, and its pre-JSON .txt, into mod storage.
+--- At most once per file, so calling it on every recompile costs nothing.
+--- Nothing before 42.23.
+function file_utils.migrateStorage(filenames)
+    local all = {}
+    for _, name in ipairs(filenames) do
+        all[#all + 1] = name
+        local legacy = file_utils.legacyNameFor(name)
+        if legacy ~= name then
+            all[#all + 1] = legacy
+        end
+    end
+    storage.migrateStorage(all)
+end
+
 --- Encode and write `data`, replacing whatever is there.
 --- @return true on success, false if nothing was written
 function file_utils.saveTable(filename, data)
@@ -99,7 +115,7 @@ function file_utils.saveTable(filename, data)
 
     local encoded, err = json.encode(data)
     if not encoded then
-        -- Deliberately before getFileWriter. That call truncates on open, so
+        -- Deliberately before opening the writer. That truncates on open, so
         -- opening it and then discovering we have nothing to write would
         -- replace a good file with an empty one. The most likely cause is a
         -- non-string table key, which the Lua format allowed and JSON does not.
@@ -108,7 +124,11 @@ function file_utils.saveTable(filename, data)
         return false
     end
 
-    local writer = getFileWriter(filename, true, false)
+    local writer = storage.storageWriter(filename)
+    if not writer then
+        print("[PhunMart] could not open " .. storage.storagePath(filename) .. " for writing")
+        return false
+    end
     writer:write(encoded)
     writer:close()
     return true
@@ -181,7 +201,10 @@ function file_utils.appendToFile(filename, line, createIfNotExist)
     else
         ls[1] = line
     end
-    local fileWriterObj = getFileWriter(filename, createIfNotExist ~= false, true)
+    local fileWriterObj = storage.storageWriter(filename, true)
+    if not fileWriterObj then
+        return
+    end
     for _, l in ipairs(ls) do
         if l and l ~= "" then
             fileWriterObj:write(l .. "\r\n")

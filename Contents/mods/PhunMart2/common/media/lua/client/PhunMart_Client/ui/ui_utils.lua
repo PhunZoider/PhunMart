@@ -452,8 +452,7 @@ function tools.formatPriceAmount(priceDef)
 
     if kind == "self" then
         -- No item to name: the thing being sold is the thing being paid.
-        return getText("IGUI_PhunMart_Price_Self",
-            amountText(tools.resolvePriceField(priceDef, "amount") or 1))
+        return getText("IGUI_PhunMart_Price_Self", amountText(tools.resolvePriceField(priceDef, "amount") or 1))
     end
 
     local amount = tools.resolvePriceField(priceDef, "amount")

@@ -35,7 +35,7 @@ option PhunMart.ChangeDropMode
 {
     type = enum,
     numValues = 3,
-    default = 1,
+    default = 2,
     page = PhunMart,
     translation = PhunMart_ChangeDropMode,
     valueTranslation = PhunMart_ChangeDropMode,

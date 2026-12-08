@@ -25,8 +25,20 @@ local function overridePatch(filenames)
 end
 
 function Core.compile()
-    -- Bring the override files up to date before reading them. Does its work at
-    -- most once per session, so the recompile on every save costs nothing.
+    -- Bring the override files up to date before reading them: into mod
+    -- storage on 42.23, then the format migrations. Each does its work at most
+    -- once, so the recompile on every save costs nothing.
+    local files = {}
+    for _, filenames in pairs(Core.overridePaths) do
+        for _, name in ipairs(filenames) do
+            files[#files + 1] = name
+        end
+    end
+    for _, name in pairs(Core.configFiles) do
+        files[#files + 1] = name
+    end
+    Core.fileUtils.migrateStorage(files)
+
     Migrations.run()
 
     -- Read server override files and store the patch tables.

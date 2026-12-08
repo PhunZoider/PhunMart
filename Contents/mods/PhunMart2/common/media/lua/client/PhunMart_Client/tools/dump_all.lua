@@ -4,9 +4,8 @@
     Chat command (MP admin):  /dumppz [all|perks|traits|categories|items|vehicles]
     Lua console (SP/debug):   PhunDump.run("all")   or   PhunDump.items() etc.
 
-    Writes Lua-formatted dump files to:
-        Windows: C:\Users\<you>\Zomboid\Lua\PhunMart_dump_<name>.txt
-        Linux:   ~/Zomboid/Lua/PhunMart_dump_<name>.txt
+    Writes Lua-formatted dump files, PhunMart_dump_<name>.txt, to the user
+    data folder: Zomboid/mod_storage/phunmart2/ from 42.23, Zomboid/Lua/ before.
 --]] PhunDump = {} -- global so Lua console can call it directly
 
 -- ─── Helpers ─────────────────────────────────────────────────────────────────
@@ -15,6 +14,7 @@ if isServer() then
 end
 require "PhunMart/core"
 local Core = PhunMart
+local storage = require "PhunMart/storage"
 
 local function print_chat(txt)
     if getSoundManager then -- client-side guard
@@ -55,12 +55,12 @@ end
 local function writeFile(name, lines)
     local filename = "PhunMart_dump_" .. name .. ".txt"
     local ok, err = pcall(function()
-        local writer = getFileWriter(filename, false, false)
+        local writer = storage.storageWriter(filename)
         writer:write(table.concat(lines))
         writer:close()
     end)
     if ok then
-        print_chat("Written: " .. filename)
+        print_chat("Written: " .. storage.storagePath(filename))
     else
         print_chat("FAILED: " .. filename .. ": " .. tostring(err))
     end
@@ -234,7 +234,7 @@ function PhunDump.run(arg)
         PhunDump.categories()
         PhunDump.vehicles()
         PhunDump.items() -- largest, run last
-        print_chat("Done. Check Zomboid/Lua/ in your user data folder.")
+        print_chat("Done. Files are in " .. storage.storagePath(""))
     elseif COMMANDS[arg] then
         print_chat("Dumping " .. arg .. "...")
         COMMANDS[arg]()
